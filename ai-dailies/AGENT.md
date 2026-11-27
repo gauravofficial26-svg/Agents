@@ -74,7 +74,25 @@ Also set `editions/YYYY-MM-DD`:
 `{"date", "title" (one-line theme of the day), "intro" (2 sentences), "whatsapp": "pending"}`.
 Write everything in one `ArtifactData` `batch`.
 
-## 5. Send to WhatsApp
+## 5. Send the brief
+
+### 5a. Email (always)
+
+Save today's stories as files with `ArtifactData` `query` (collection `stories`,
+`where` date == today, `out_dir` = a scratch dir), then build the email:
+
+```
+python3 ai-dailies/build_email.py <out_dir>/stories YYYY-MM-DD "<edition title>" "<intro>" > email.html
+```
+
+Send it with the Gmail connector tool `send_message` to the account's own address
+(the address the Gmail connector is signed in as, the owner of this artifact):
+`to` = that address, `subject` = `AI Dailies · <D Mon>: <edition title>`,
+`htmlBody` = the contents of email.html, `body` = a one-line plain-text fallback
+with the artifact link. Then set `email` to `"sent"` or `"failed"` on `editions/YYYY-MM-DD`.
+If no Gmail tool is available, mark `email: "failed"` and say so at the end.
+
+### 5b. WhatsApp (once CallMeBot is set up)
 
 Write the message to a scratch file in this format (WhatsApp markdown):
 
@@ -100,10 +118,10 @@ python3 ai-dailies/send_whatsapp.py <file>
 ```
 
 Then update `editions/YYYY-MM-DD` with `whatsapp`: `"sent"` or `"failed"`. If the
-script says `CALLMEBOT_PHONE`/`CALLMEBOT_APIKEY` are missing, mark it `"failed"`,
-leave the stories in place, and say so in your final message.
+script says `CALLMEBOT_PHONE`/`CALLMEBOT_APIKEY` are missing, mark it `"failed"`
+and carry on. Email is the backup until WhatsApp works.
 
 ## 6. Finish
 
-End with a short summary: how many stories, which repos, and whether WhatsApp
-sent. Don't commit or push anything during a daily run.
+End with a short summary: how many stories, which repos, and whether the email and WhatsApp
+were sent. Don't commit or push anything during a daily run.
