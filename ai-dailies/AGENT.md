@@ -121,7 +121,22 @@ Then update `editions/YYYY-MM-DD` with `whatsapp`: `"sent"` or `"failed"`. If th
 script says `CALLMEBOT_PHONE`/`CALLMEBOT_APIKEY` are missing, mark it `"failed"`
 and carry on. Email is the backup until WhatsApp works.
 
-## 6. Finish
+## 6. Finish: your final message is the email
 
-End with a short summary: how many stories, which repos, and whether the email and WhatsApp
-were sent. Don't commit or push anything during a daily run.
+The scheduled task emails your final message to the owner. Make it the
+brief itself, in this shape:
+
+```
+AI Dailies · <D Mon YYYY>: <edition title>
+
+1. <headline>
+   For your edit: <subcopy>
+   Full story: https://claude.ai/artifact/GhpMWQEkDL7WcvU4ZkCDDY#s-<doc id>
+
+2. …
+
+Open AI Dailies: https://claude.ai/artifact/GhpMWQEkDL7WcvU4ZkCDDY
+Delivery: email <sent/failed/not available> · WhatsApp <sent/failed>
+```
+
+Don't commit or push anything during a daily run.
