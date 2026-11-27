@@ -1,0 +1,266 @@
+<title>AI Dailies</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: an edit-suite "dailies" log. A sticky timecode bar, a reel strip of days,
+   and story cards coloured like timeline clips by track (V1 video, A1 audio, FX…). */
+:root {
+  --bg: #15171c; --panel: #1d2027; --panel-2: #242833; --line: #2f3440;
+  --fg: #e8e9ec; --muted: #9aa0ad; --accent: #f2a541; --accent-ink: #1a1306;
+  --t-video: #4fb3bf; --t-tools: #7c8cf2; --t-audio: #4cbf7d; --t-vfx: #c77de0;
+  --t-mkt: #e8737a; --t-film: #e0b14f; --t-ui: #6fa8f5; --t-gh: #b7bcc8; --t-warn: #f08a4b;
+  --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg: #f3f4f6; --panel: #ffffff; --panel-2: #eceef2; --line: #d8dbe2;
+  --fg: #171a21; --muted: #5a6070; --accent: #b86a06; --accent-ink: #ffffff;
+  --t-video: #1d8592; --t-tools: #4b5bd1; --t-audio: #22894f; --t-vfx: #9a46b8;
+  --t-mkt: #c2414a; --t-film: #9c7414; --t-ui: #2f6fc9; --t-gh: #59606e; --t-warn: #c0541b;
+  color-scheme: light; } }
+:root[data-theme="light"] {
+  --bg: #f3f4f6; --panel: #ffffff; --panel-2: #eceef2; --line: #d8dbe2;
+  --fg: #171a21; --muted: #5a6070; --accent: #b86a06; --accent-ink: #ffffff;
+  --t-video: #1d8592; --t-tools: #4b5bd1; --t-audio: #22894f; --t-vfx: #9a46b8;
+  --t-mkt: #c2414a; --t-film: #9c7414; --t-ui: #2f6fc9; --t-gh: #59606e; --t-warn: #c0541b;
+  color-scheme: light; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 15px/1.6 var(--font-body); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--panel); }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line); }
+.wrap { max-width: 860px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.bar .wrap { display: flex; align-items: center; gap: 14px; padding-block: 12px; flex-wrap: wrap; }
+.brand { font: 800 20px/1 var(--font-display); letter-spacing: -0.01em; display: flex; align-items: center; gap: 10px; }
+.rec { width: 10px; height: 10px; border-radius: 50%; background: var(--t-mkt); box-shadow: 0 0 0 3px color-mix(in srgb, var(--t-mkt) 25%, transparent); }
+.tc { font: 600 13px/1 var(--font-mono); color: var(--accent); font-variant-numeric: tabular-nums; margin-left: auto; letter-spacing: 0.04em; }
+
+.reel { display: flex; gap: 6px; overflow-x: auto; padding-block: 10px; scrollbar-width: thin; }
+.reel button { flex: 0 0 auto; font: 600 12px/1 var(--font-mono); padding: 8px 10px; border-radius: 4px; border: 1px solid var(--line); background: var(--panel-2); color: var(--muted); cursor: pointer; font-variant-numeric: tabular-nums; }
+.reel button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+main.wrap { padding-block: 24px 64px; display: grid; gap: 20px; }
+.slate { display: grid; gap: 6px; }
+.slate .eyebrow { font: 600 11px/1 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.slate h1 { margin: 0; font: 800 clamp(26px, 5vw, 38px)/1.1 var(--font-display); letter-spacing: -0.02em; text-wrap: balance; }
+.slate p { margin: 0; color: var(--muted); max-width: 62ch; }
+.status { font: 12px/1.4 var(--font-mono); color: var(--muted); }
+.status b { color: var(--fg); font-weight: 600; }
+
+.tracks { display: flex; flex-wrap: wrap; gap: 6px; }
+.tracks button { font: 600 12px/1 var(--font-body); padding: 7px 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.tracks button .dot { width: 8px; height: 8px; border-radius: 2px; background: var(--c, var(--muted)); }
+.tracks button[aria-pressed="true"] { color: var(--fg); border-color: var(--fg); }
+
+.list { display: grid; gap: 12px; }
+.clip { --c: var(--t-gh); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; display: grid; grid-template-columns: 6px 1fr; }
+.clip::before { content: ""; background: var(--c); }
+.clip-body { padding: 16px 18px; min-width: 0; display: grid; gap: 8px; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font: 600 11px/1 var(--font-mono); color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+.track-tag { color: var(--c); }
+.clip h2 { margin: 0; font: 700 19px/1.3 var(--font-display); letter-spacing: -0.005em; text-wrap: balance; }
+.sub { margin: 0; padding: 10px 12px; border-radius: 4px; background: color-mix(in srgb, var(--c) 12%, var(--panel)); font-size: 14.5px; }
+.sub strong { font: 600 11px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--c); display: block; margin-bottom: 5px; }
+details > summary { cursor: pointer; font: 600 13px/1 var(--font-body); color: var(--accent); list-style: none; padding-block: 6px; width: fit-content; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before { content: "▸ "; }
+details[open] > summary::before { content: "▾ "; }
+.story { display: grid; gap: 10px; padding-top: 6px; max-width: 68ch; }
+.story p { margin: 0; }
+.story h3 { margin: 6px 0 0; font: 600 11px/1 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.repo { display: grid; gap: 4px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 4px; font-size: 14px; }
+.repo .name { font: 600 13px/1.3 var(--font-mono); word-break: break-all; }
+.links { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.links a { word-break: break-word; }
+.copy { justify-self: start; font: 600 12px/1 var(--font-body); padding: 7px 10px; border-radius: 4px; border: 1px solid var(--line); background: var(--panel-2); color: var(--fg); cursor: pointer; }
+
+.empty { padding: 28px 20px; border: 1px dashed var(--line); border-radius: 6px; color: var(--muted); display: grid; gap: 6px; }
+.empty b { color: var(--fg); font-family: var(--font-display); font-size: 17px; }
+footer { color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--line); padding-top: 14px; }
+@media (prefers-reduced-motion: no-preference) { .clip { animation: in .25s ease both; } @keyframes in { from { transform: translateY(4px); } } }
+</style>
+
+<header class="bar">
+  <div class="wrap">
+    <div class="brand"><span class="rec" aria-hidden="true"></span>AI Dailies</div>
+    <div class="tc" id="tc" title="Edition date as timecode">--:--:--:--</div>
+  </div>
+  <div class="wrap"><nav class="reel" id="reel" aria-label="Editions by day"></nav></div>
+</header>
+
+<main class="wrap">
+  <section class="slate">
+    <div class="eyebrow" id="eyebrow">Daily AI rushes for video editors</div>
+    <h1 id="title">Today's AI news, cut for your edit</h1>
+    <p id="intro">Every morning at 8:00 IST: AI video, editing tools, audio, VFX, film, marketing and UI/UX news, plus new GitHub repos, each with what it means for your work.</p>
+    <div class="status" id="status">Loading the edition…</div>
+  </section>
+  <div class="tracks" id="tracks" role="group" aria-label="Filter by track"></div>
+  <section class="list" id="list" aria-live="polite"></section>
+  <footer>Stories are researched and written by Claude each morning. Check the linked sources before acting on a claim, and scan any GitHub download before running it.</footer>
+</main>
+
+<script>
+const TRACKS = {
+  video:   { label: "V1 · AI Video",    c: "--t-video" },
+  tools:   { label: "V2 · Edit Tools",  c: "--t-tools" },
+  audio:   { label: "A1 · Audio & Voice", c: "--t-audio" },
+  vfx:     { label: "FX · VFX & Cleanup", c: "--t-vfx" },
+  film:    { label: "FL · Film",        c: "--t-film" },
+  marketing:{ label: "MK · Marketing",  c: "--t-mkt" },
+  uiux:    { label: "UI · UI/UX",       c: "--t-ui" },
+  github:  { label: "GH · GitHub",      c: "--t-gh" },
+  headsup: { label: "!! · Heads-up",    c: "--t-warn" },
+};
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const n = document.createElement(tag); Object.assign(n, props); for (const k of kids) if (k != null) n.append(k); return n; };
+const safeUrl = (u) => typeof u === "string" && /^https:\/\//i.test(u) ? u : null;
+
+let stories = [], editions = {}, day = null, track = "all", loaded = false;
+try { track = localStorage.getItem("dailies.track") || "all"; } catch {}
+
+function fmtDay(d) {
+  const dt = new Date(d + "T00:00:00");
+  return isNaN(dt) ? d : dt.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+}
+function timecode(d) { const [y, m, dd] = (d || "").split("-"); return y ? `${y.slice(2)}:${m}:${dd}:08` : "--:--:--:--"; }
+
+function readHash() {
+  const h = location.hash.slice(1);
+  if (/^d-\d{4}-\d{2}-\d{2}$/.test(h)) return { day: h.slice(2) };
+  if (/^s-[A-Za-z0-9-]+$/.test(h)) return { story: h.slice(2) };
+  return {};
+}
+
+function render() {
+  const days = [...new Set(stories.map(s => s.date))].sort().reverse();
+  const h = readHash();
+  let openId = null;
+  if (h.story) { const s = stories.find(x => x.id === h.story); if (s) { day = s.date; openId = s.id; } }
+  else if (h.day && days.includes(h.day)) day = h.day;
+  if (!day || !days.includes(day)) day = days[0] || null;
+
+  // reel
+  const reel = $("reel"); reel.replaceChildren();
+  days.forEach(d => {
+    const b = el("button", { type: "button", textContent: d.slice(5).replace("-", "/") + (d === days[0] ? " · latest" : "") });
+    b.setAttribute("aria-pressed", String(d === day));
+    b.onclick = () => { location.hash = "d-" + d; };
+    reel.append(b);
+  });
+  reel.hidden = days.length === 0;
+
+  $("tc").textContent = timecode(day);
+  const ed = editions[day] || {};
+  const todays = stories.filter(s => s.date === day).sort((a, b) => (a.order || 99) - (b.order || 99));
+
+  if (day) {
+    $("eyebrow").textContent = fmtDay(day);
+    $("title").textContent = ed.title || "Today's AI news, cut for your edit";
+    $("intro").textContent = ed.intro || "";
+    $("intro").hidden = !ed.intro;
+    const st = $("status"); st.replaceChildren();
+    st.append(el("b", { textContent: `${todays.length} ${todays.length === 1 ? "story" : "stories"}` }));
+    const wa = ed.whatsapp === "sent" ? " · sent to WhatsApp" : ed.whatsapp === "failed" ? " · WhatsApp send failed" : "";
+    st.append(` · ${todays.filter(s => s.track === "github").length} GitHub repos${wa}`);
+  } else {
+    $("status").textContent = loaded ? "No editions yet." : "Loading the edition…";
+  }
+
+  // track filters
+  const present = new Set(todays.map(s => s.track));
+  if (track !== "all" && !present.has(track)) track = "all";
+  const tr = $("tracks"); tr.replaceChildren();
+  const mk = (key, label, cvar) => {
+    const b = el("button", { type: "button" }, el("span", { className: "dot" }), label);
+    if (cvar) b.style.setProperty("--c", `var(${cvar})`);
+    b.setAttribute("aria-pressed", String(track === key));
+    b.onclick = () => { track = key; try { localStorage.setItem("dailies.track", key); } catch {} render(); };
+    tr.append(b);
+  };
+  if (todays.length) { mk("all", "All tracks"); Object.entries(TRACKS).forEach(([k, t]) => present.has(k) && mk(k, t.label, t.c)); }
+
+  // clips
+  const list = $("list"); list.replaceChildren();
+  const shown = todays.filter(s => track === "all" || s.track === track);
+  if (!shown.length) {
+    list.append(el("div", { className: "empty" },
+      el("b", { textContent: loaded ? "No stories here yet" : "Pulling today's rushes…" }),
+      el("span", { textContent: loaded ? "The daily run adds a new edition at 8:00 IST. The first edition appears here as soon as it is written." : "Stories load from the agent's database." })));
+    return;
+  }
+  shown.forEach((s, i) => list.append(card(s, s.id === openId)));
+  if (openId) requestAnimationFrame(() => document.getElementById("clip-" + openId)?.scrollIntoView({ block: "start" }));
+}
+
+function card(s, open) {
+  const t = TRACKS[s.track] || TRACKS.github;
+  const art = el("article", { className: "clip", id: "clip-" + s.id });
+  art.style.setProperty("--c", `var(${t.c})`);
+  const body = el("div", { className: "clip-body" });
+  const meta = el("div", { className: "meta" },
+    el("span", { className: "track-tag", textContent: t.label }),
+    el("span", { textContent: "Clip " + String(s.order || 0).padStart(2, "0") }),
+    s.source ? el("span", { textContent: s.source }) : null);
+  body.append(meta, el("h2", { textContent: s.headline || "" }));
+  body.append(el("p", { className: "sub" }, el("strong", { textContent: "For your edit" }), s.subcopy || ""));
+
+  const det = el("details"); det.open = !!open;
+  det.append(el("summary", { textContent: "Full story" }));
+  const story = el("div", { className: "story" });
+  (Array.isArray(s.body) ? s.body : [s.body]).filter(Boolean).forEach(p => story.append(el("p", { textContent: p })));
+  if (s.tryIt) { story.append(el("h3", { textContent: "Try it in your workflow" }), el("p", { textContent: s.tryIt })); }
+  if (s.repo && safeUrl(s.repo.url)) {
+    const r = el("div", { className: "repo" });
+    const a = el("a", { className: "name", href: safeUrl(s.repo.url), target: "_blank", rel: "noopener", textContent: s.repo.name || s.repo.url });
+    r.append(a);
+    const bits = [s.repo.stars != null ? `★ ${s.repo.stars}` : null, s.repo.language, s.repo.license, s.repo.created ? "created " + s.repo.created : null].filter(Boolean).join(" · ");
+    if (bits) r.append(el("span", { className: "status", textContent: bits }));
+    story.append(el("h3", { textContent: "Repository" }), r);
+  }
+  const links = (s.links || []).filter(l => safeUrl(l && l.url));
+  if (links.length) {
+    story.append(el("h3", { textContent: "Sources & links" }));
+    const ul = el("ul", { className: "links" });
+    links.forEach(l => ul.append(el("li", {}, el("a", { href: safeUrl(l.url), target: "_blank", rel: "noopener", textContent: l.label || l.url }))));
+    story.append(ul);
+  }
+  const copy = el("button", { type: "button", className: "copy", textContent: "Copy link to this story" });
+  copy.onclick = async () => {
+    const base = location.href.split("#")[0];
+    const text = base + "#s-" + s.id;
+    try { await navigator.clipboard.writeText(text); copy.textContent = "Link copied"; }
+    catch { copy.textContent = text; }
+    setTimeout(() => { copy.textContent = "Copy link to this story"; }, 2500);
+  };
+  story.append(copy);
+  det.append(story);
+  body.append(det);
+  art.append(body);
+  return art;
+}
+
+window.addEventListener("hashchange", render);
+render();
+
+(async () => {
+  const timer = setTimeout(() => { loaded = true; if (!stories.length) { $("status").textContent = "Couldn't reach the stories database. Open this page signed in to claude.ai."; render(); } }, 10000);
+  const db = await (window.claude?.use?.("db") ?? null);
+  if (!db) { clearTimeout(timer); loaded = true; $("status").textContent = "Sign in to claude.ai to read the stories."; render(); return; }
+  db.collection("stories").orderBy("date", "desc").limit(400).onSnapshot(snap => {
+    clearTimeout(timer); loaded = true;
+    stories = snap.docs.map(d => ({ id: d.id, ...(d.data() || {}) }));
+    render();
+  }, () => { clearTimeout(timer); loaded = true; $("status").textContent = "Couldn't load stories right now. Reopen the page to try again."; });
+  db.collection("editions").onSnapshot(snap => {
+    editions = {}; snap.docs.forEach(d => { editions[d.id] = d.data() || {}; });
+    render();
+  }, () => {});
+})();
+</script>
