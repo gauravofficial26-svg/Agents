@@ -1,0 +1,171 @@
+{
+  "name": "Level 2 - Editor Research Agent (Ollama)",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "b1a1c001-0000-4000-8000-000000000001",
+      "name": "Chat with your agent",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [0, 0],
+      "webhookId": "b1a1c001-0000-4000-8000-0000000000aa"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are a research assistant for a professional video editor.\n\nYour job: answer questions about video editing, AI tools, software (Premiere Pro, DaVinci Resolve, After Effects, CapCut, ComfyUI), audio, colour, VFX, film and social-video marketing.\n\nHow to work:\n1. If the question needs current or factual information, use your tools before answering. Use 'web_search' to find pages, then 'fetch_page' to read the most promising one. Use 'wikipedia' for background on well-known topics. Use 'calculator' for numbers (frame rates, durations, bitrates, file sizes).\n2. Never invent facts, version numbers, prices or links. If you could not find something, say so.\n3. Answer in plain, short English. Start with the direct answer, then give practical steps the editor can try in their edit.\n4. End with a 'Sources:' line listing the URLs you used.",
+          "maxIterations": 8
+        }
+      },
+      "id": "b1a1c001-0000-4000-8000-000000000002",
+      "name": "Research Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [260, 0]
+    },
+    {
+      "parameters": {
+        "model": "qwen3:8b",
+        "options": {}
+      },
+      "id": "b1a1c001-0000-4000-8000-000000000003",
+      "name": "Ollama (qwen3:8b)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [80, 260]
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "id": "b1a1c001-0000-4000-8000-000000000004",
+      "name": "Memory (last 10 messages)",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [240, 260]
+    },
+    {
+      "parameters": {
+        "toolDescription": "web_search: Search the web. Input is a short search query, for example 'DaVinci Resolve 21 new AI features'. Returns a page of search results with titles, snippets and links.",
+        "url": "={{ 'https://html.duckduckgo.com/html/?q=' + encodeURIComponent($fromAI('query', 'The short web search query to run', 'string')) }}",
+        "options": {},
+        "optimizeResponse": true,
+        "responseType": "html",
+        "cssSelector": "body",
+        "onlyContent": true,
+        "truncateResponse": true,
+        "maxLength": 6000
+      },
+      "id": "b1a1c001-0000-4000-8000-000000000005",
+      "name": "web_search",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [400, 260]
+    },
+    {
+      "parameters": {
+        "toolDescription": "fetch_page: Read the text of one web page. Input is the full https:// URL of a page found with web_search.",
+        "url": "={{ $fromAI('url', 'The full https:// URL of the page to read', 'string') }}",
+        "options": {},
+        "optimizeResponse": true,
+        "responseType": "html",
+        "cssSelector": "body",
+        "onlyContent": true,
+        "truncateResponse": true,
+        "maxLength": 8000
+      },
+      "id": "b1a1c001-0000-4000-8000-000000000006",
+      "name": "fetch_page",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [560, 260]
+    },
+    {
+      "parameters": {},
+      "id": "b1a1c001-0000-4000-8000-000000000007",
+      "name": "wikipedia",
+      "type": "@n8n/n8n-nodes-langchain.toolWikipedia",
+      "typeVersion": 1,
+      "position": [720, 260]
+    },
+    {
+      "parameters": {},
+      "id": "b1a1c001-0000-4000-8000-000000000008",
+      "name": "calculator",
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [880, 260]
+    },
+    {
+      "parameters": {
+        "content": "## Level 2: Research agent with tools\n\n**What it does:** you ask an editing question in the chat. The agent (the brain = Ollama qwen3:8b) decides by itself which tools to use, reads the results, and answers with sources.\n\n**Try asking:**\n- What's new in DaVinci Resolve's AI tools?\n- How do I fix flicker in timelapse footage?\n- How many GB is 10 minutes of ProRes 422 HQ 4K at 25fps?\n\n**Setup (one time):** open the 'Ollama (qwen3:8b)' node and pick your Ollama credential (Base URL http://127.0.0.1:11434).\n\n**Run it:** click 'Open chat' at the bottom.",
+        "height": 420,
+        "width": 420,
+        "color": 4
+      },
+      "id": "b1a1c001-0000-4000-8000-000000000009",
+      "name": "Sticky: Start here",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-520, -160]
+    },
+    {
+      "parameters": {
+        "content": "### The 4 tools (the agent's hands)\n- **web_search**: free DuckDuckGo search, no key needed\n- **fetch_page**: reads one web page\n- **wikipedia**: background facts\n- **calculator**: maths for frame rates, sizes, durations\n\n**Learning experiments:**\n1. Delete a tool and ask the same question. What changes?\n2. Edit a tool's description. The agent picks tools by reading these!\n3. Open 'Executions' after a run to see each tool call step by step.",
+        "height": 340,
+        "width": 420,
+        "color": 6
+      },
+      "id": "b1a1c001-0000-4000-8000-00000000000a",
+      "name": "Sticky: Tools",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1040, 160]
+    },
+    {
+      "parameters": {
+        "content": "### The brain and memory\n- **Ollama (qwen3:8b)**: runs free on your Mac. Swap it for Gemini or Claude later without changing anything else.\n- **Memory**: remembers the last 10 messages, so you can ask follow-ups like 'and in Premiere?'\n\n**Tip:** the system prompt (the agent's instructions) is in Research Agent → Options → System Message. Change it to change its personality.",
+        "height": 300,
+        "width": 420,
+        "color": 5
+      },
+      "id": "b1a1c001-0000-4000-8000-00000000000b",
+      "name": "Sticky: Brain",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-520, 300]
+    }
+  ],
+  "connections": {
+    "Chat with your agent": {
+      "main": [[{ "node": "Research Agent", "type": "main", "index": 0 }]]
+    },
+    "Ollama (qwen3:8b)": {
+      "ai_languageModel": [[{ "node": "Research Agent", "type": "ai_languageModel", "index": 0 }]]
+    },
+    "Memory (last 10 messages)": {
+      "ai_memory": [[{ "node": "Research Agent", "type": "ai_memory", "index": 0 }]]
+    },
+    "web_search": {
+      "ai_tool": [[{ "node": "Research Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "fetch_page": {
+      "ai_tool": [[{ "node": "Research Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "wikipedia": {
+      "ai_tool": [[{ "node": "Research Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "calculator": {
+      "ai_tool": [[{ "node": "Research Agent", "type": "ai_tool", "index": 0 }]]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
